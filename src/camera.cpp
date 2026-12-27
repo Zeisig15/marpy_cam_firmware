@@ -1,6 +1,7 @@
 #include "camera.h"
 
 #include <Arduino.h>
+#include <driver/gpio.h>
 #include <esp_camera.h>
 
 #include "camera_pins.h"
@@ -9,9 +10,13 @@
 // Tuneable starting point. See cam/README.md for the FPS tuning notes.
 // HQVGA + q=20 is small (~2 KB/frame) so it tolerates a mediocre Wi-Fi link.
 // Bump framesize to QVGA and quality down to 12 once the link is solid.
-static const framesize_t START_FRAMESIZE  = FRAMESIZE_HQVGA; // 240x176
+static const framesize_t START_FRAMESIZE  = FRAMESIZE_QVGA; // 320x240
 static const int         START_JPEG_Q     = 20;              // higher = smaller, more artifacts
 static const size_t      FB_COUNT         = 2;
+// The sensor clock radiates into the 2.4 GHz band and can drown the Wi-Fi
+// receiver. 20 MHz at default drive strength made the link unusable; a slow
+// clock at the weakest drive fixes it, at the cost of sensor FPS.
+static const int         XCLK_HZ          = 8000000;
 
 // =================== Public API =======================
 bool camera_setup() {
@@ -34,7 +39,7 @@ bool camera_setup() {
   cfg.pin_sccb_scl = SIOC_GPIO_NUM;
   cfg.pin_pwdn     = PWDN_GPIO_NUM;
   cfg.pin_reset    = RESET_GPIO_NUM;
-  cfg.xclk_freq_hz = 20000000;
+  cfg.xclk_freq_hz = XCLK_HZ;
   cfg.pixel_format = PIXFORMAT_JPEG;
   cfg.frame_size   = START_FRAMESIZE;
   cfg.jpeg_quality = START_JPEG_Q;
@@ -47,6 +52,7 @@ bool camera_setup() {
     Serial.printf("[Camera] init failed: 0x%x\n", err);
     return false;
   }
+  gpio_set_drive_capability((gpio_num_t)XCLK_GPIO_NUM, GPIO_DRIVE_CAP_0);
   return true;
 }
 

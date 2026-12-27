@@ -34,6 +34,10 @@ static bool connect_wifi(unsigned long timeout_ms = 30000) {
   WiFi.setSleep(false);                 // no Modem-sleep (Arduino API)
   // Crank TX power. AI-Thinker's PCB antenna is weak; every dB matters.
   WiFi.setTxPower(WIFI_POWER_19_5dBm);
+  // Mesh networks: the default fast scan joins the first AP that matches the
+  // SSID, even a distant one. Scan all channels and pick the strongest.
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
   WiFi.begin(WIFI_SSID, WIFI_PSK);
 
   unsigned long t0 = millis();
